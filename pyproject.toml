@@ -7,8 +7,10 @@ requires-python = ">=3.13"
 dependencies = [
     "argon2-cffi>=25.1.0",
     "fastapi[standard]>=0.143.3",
+    "orjson>=3.13.0",
     "pydantic-settings>=2.16.0",
     "pyjwt[crypto]>=2.15.1",
+    "structlog>=26.1.0",
 ]
 
 [dependency-groups]
