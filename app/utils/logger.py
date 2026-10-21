@@ -13,7 +13,7 @@ settings = get_settings()
 def _orjson_dumps(data: Any, *args: Any, **kwargs: Any) -> str:
     return orjson.dumps(
         data,
-        option=orjson.OPT_UTC_Z | orjson.OPT_NON_STR_KEYS
+        option=orjson.OPT_UTC_Z | orjson.OPT_NON_STR_KEYS,
     ).decode("utf-8")
 
 
@@ -35,7 +35,7 @@ def setup_logging(json_format: bool = True) -> None:
             [
                 structlog.processors.CallsiteParameter.FUNC_NAME,
                 structlog.processors.CallsiteParameter.LINENO,
-            ]
+            ],
         )
 
         def conditional_callsite(logger: Any, method_name: str, event_dict: dict[str, Any]) -> dict[str, Any]:

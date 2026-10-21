@@ -1,10 +1,41 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.auth import auth_router
 from app.config import get_settings
+from app.db.session import (
+    check_db_connection,
+    get_db_session,
+    shutdown_db,
+)
+from app.utils.logger import get_logger
 
+logger = get_logger(__name__)
 settings = get_settings()
 
 
-app = FastAPI(title="User api service")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Initializing database connection...")
+    is_connected = await check_db_connection()
+    if not is_connected:
+        logger.error("Failed to connect to the database on startup.")
+        raise RuntimeError("Database connection standard check failed.")
+
+    logger.info("Database connection established successfully.")
+
+    yield
+
+    logger.info("Closing database connections...")
+    await shutdown_db()
+
+
+app = FastAPI(title="User api service", lifespan=lifespan)
 app.include_router(auth_router)
+
+
+@app.get("/health")
+async def health_check(session: AsyncSession = Depends(get_db_session)):
+    return {"status": "ok"}

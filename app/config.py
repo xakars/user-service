@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     SERVICE_NAME: str = "user-service"
 
+    # Database
+    DATABASE_URL: str
+    DATABASE_POOL_SIZE: int = 20
+    DATABASE_MAX_OVERFLOW: int = 10
+    DATABASE_POOL_TIMEOUT: int = 30
+
     # Security
     JWT_SECRET_KEY: str
     JWT_PUB_KEY: str
@@ -28,6 +34,7 @@ class Settings(BaseSettings):
     METRICS_ENDPOINT: str = "/metrics"
     ENABLE_TRACING: bool = False
     TRACING_SAMPLE_RATE: float = 0.1
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -5,11 +5,14 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.20.0",
     "argon2-cffi>=25.1.0",
+    "asyncpg>=0.32.0",
     "fastapi[standard]>=0.143.3",
     "orjson>=3.13.0",
     "pydantic-settings>=2.16.0",
     "pyjwt[crypto]>=2.15.1",
+    "sqlalchemy[asyncio]>=2.1.5",
     "structlog>=26.1.0",
 ]
 

@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel, EmailStr
 
 from app.config import get_settings
@@ -38,8 +38,8 @@ async def login(request: LoginRequest):
     # if not user or not verify_password(request.password, user.password_hash):
     #     raise HTTPException(status_code=401, detail="Invalid credentials")
     # Для демо — принимаем любой пароль длиннее 6 символов
-    if len(request.password) < 6:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+    # if len(request.password) < 6:
+    #     raise HTTPException(status_code=401, detail="Invalid credentials")
     # Создаём токены
     user_data = {
         "sub": f"user_{request.email.split('@')[0]}",

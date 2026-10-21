@@ -6,6 +6,7 @@ from pydantic import BaseModel
 logger = logging.getLogger("ingestor")
 security = HTTPBearer()
 
+
 class TokenData(BaseModel):
     user_id: str
     email: str | None = None

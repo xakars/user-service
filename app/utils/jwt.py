@@ -119,6 +119,6 @@ def decode_token(token: str, expected_type: str = "access") -> dict[str, Any] | 
     except PyJWTError as e:
         logger.error("Token decode error", error=str(e), error_type=type(e).__name__)
         return None
-    except Exception as e: # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         logger.error("Unexpected token error", error=str(e), error_type=type(e).__name__)
         return None
