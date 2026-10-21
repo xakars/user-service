@@ -14,6 +14,7 @@ logger = get_logger(__name__)
 ph = PasswordHasher()
 
 SECRET_KEY = settings.JWT_SECRET_KEY
+PUBLIC_KEY = settings.JWT_PUB_KEY
 ALGORITHM = settings.JWT_ALGORITHM
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
 REFRESH_TOKEN_EXPIRE_DAYS = settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS
@@ -96,7 +97,7 @@ def decode_token(token: str, expected_type: str = "access") -> dict[str, Any] | 
     try:
         payload = jwt.decode(
             token,
-            SECRET_KEY,
+            PUBLIC_KEY,
             algorithms=[ALGORITHM],
             options={"verify_exp": True},
         )

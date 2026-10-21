@@ -12,8 +12,8 @@ exclude = [
 
 line-length = 120
 
-# Assume Python 3.9
-target-version = "py39"
+# Assume Python 3.13
+target-version = "py313"
 
 [lint.mccabe]
 max-complexity = 7
@@ -26,6 +26,7 @@ max-statements = 50 # Максимальное кол-во операторов 
 [lint.per-file-ignores]
 "**/__init__.py" = ["F401"]
 "**/test*.py" = ["PLR2004", "PLR0913", "PLR0915", "C901"]
+"**/models/*.py" = ["PL"]
 
 [lint.isort]
 known-first-party = []
@@ -71,6 +72,7 @@ ignore = [
     "PLR6301", # Method could be a function, class method, or static method
     "PLC0415", # `import` should be at the top-level of a file
     "B008", # Do not perform function call in argument defaults
+    "PLC0132", # Dunder method has no special meaning
 ]
 
 # Allow unused variables when underscore-prefixed.

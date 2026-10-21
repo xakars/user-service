@@ -1,4 +1,3 @@
-import logging
 from collections.abc import AsyncGenerator
 
 from sqlalchemy import text
@@ -6,8 +5,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import get_settings
+from app.utils.logger import get_logger
 
-logger = logging.getLogger("processor")
+logger = get_logger(__name__)
 settings = get_settings()
 
 engine = create_async_engine(
@@ -42,8 +42,8 @@ async def check_db_connection() -> bool:
         async with async_session_maker() as session:
             await session.execute(text("SELECT 1"))
         return True
-    except SQLAlchemyError as e:
-        logger.error(f"Database connection check failed: {e}")
+    except SQLAlchemyError:
+        logger.exception("Database connection check failed")
         return False
 
 
