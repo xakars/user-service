@@ -1,9 +1,10 @@
-import json
-import structlog
 import io
-from app.utils.logger import setup_logging, get_logger
-from app.config import get_settings
+import json
 
+import structlog
+
+from app.config import get_settings
+from app.utils.logger import get_logger, setup_logging
 
 settings = get_settings()
 

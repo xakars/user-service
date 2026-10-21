@@ -1,4 +1,3 @@
-import pytest
 from app.utils.jwt import get_password_hash, verify_password
 
 
