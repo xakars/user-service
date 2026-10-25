@@ -39,6 +39,7 @@ async def issue_token_pair(
         data={
             "sub": str(user.id),
             "email": user.email,
+            "email_verified": user.is_verified,
             "role": "admin" if user.is_superuser else "user",
         },
         expires_delta=access_expires,

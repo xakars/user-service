@@ -29,6 +29,18 @@ class Settings(BaseSettings):
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
+    # Email
+    FRONTEND_URL: str = "http://localhost:3000"
+    EMAIL_VERIFY_TOKEN_EXPIRE_HOURS: int = 24
+    EMAIL_RESEND_COOLDOWN_SECONDS: int = 60
+    MAIL_FROM: str = "Safar <no-reply@safar.local>"
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_STARTTLS: bool = False
+    SMTP_TIMEOUT: int = 10
+
     # Monitoring
     ENABLE_METRICS: bool = True
     METRICS_ENDPOINT: str = "/metrics"

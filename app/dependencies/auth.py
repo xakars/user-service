@@ -27,6 +27,7 @@ async def get_current_user(
 
     user_id: str = payload.get("sub")
     email: str = payload.get("email")
+    email_verified: bool = payload.get("email_verified", False)
     role: str = payload.get("role", "user")
     permissions: list = payload.get("permissions", [])
 
@@ -36,6 +37,18 @@ async def get_current_user(
     return TokenData(
         user_id=user_id,
         email=email,
+        email_verified=email_verified,
         role=role,
         permissions=permissions,
     )
+
+
+async def get_current_verified_user(
+    user: TokenData = Depends(get_current_user),
+) -> TokenData:
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email is not verified",
+        )
+    return user

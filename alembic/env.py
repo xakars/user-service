@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.models.base import Base
 
 # Обязательно импортируйте модели, чтобы они зарегистрировались в Base.metadata:
+from app.models.email_token import EmailToken  # noqa: F401
 from app.models.refresh_token import RefreshToken  # noqa: F401
 from app.models.user import OAuthAccount, User  # noqa: F401
 

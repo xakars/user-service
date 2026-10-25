@@ -43,7 +43,8 @@ async def test_register_creates_user(client, db_session):
     assert response.status_code == 201
     body = response.json()
     assert body["email"] == "new.user@example.com"
-    assert set(body) == {"id", "email"}
+    assert set(body) == {"id", "email", "is_verified"}
+    assert body["is_verified"] is False
 
     user = await db_session.get(User, uuid.UUID(body["id"]))
     assert user is not None

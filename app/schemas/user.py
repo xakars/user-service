@@ -11,3 +11,4 @@ class UserCreate(BaseModel):
 class UserRead(BaseModel):
     id: uuid.UUID
     email: EmailStr
+    is_verified: bool

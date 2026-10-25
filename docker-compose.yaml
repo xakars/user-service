@@ -17,5 +17,13 @@ services:
     volumes:
       - postgres_user_data:/var/lib/postgresql
 
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: user-service-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+
 volumes:
   postgres_user_data:

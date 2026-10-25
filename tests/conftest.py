@@ -1,5 +1,6 @@
 import asyncio
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ TEST_DATABASE_URL = make_url(
 if not TEST_DATABASE_URL.database.endswith("_test"):
     raise RuntimeError(f"Refusing to run tests against non-test database {TEST_DATABASE_URL.database!r}")
 
+os.environ.setdefault("APP_ENV", "test")  # без echo SQL в выводе pytest
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL.render_as_string(hide_password=False)
 get_settings.cache_clear()
 
@@ -53,6 +55,26 @@ def _test_database():
     alembic_cfg = Config()
     alembic_cfg.set_main_option("script_location", str(ROOT / "alembic"))
     command.upgrade(alembic_cfg, "head")
+
+
+@dataclass
+class SentEmail:
+    to: str
+    subject: str
+    text: str
+    html: str | None
+
+
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch) -> list[SentEmail]:
+    """Перехватывает письма вместо SMTP. Автоматически во всех тестах."""
+    sent: list[SentEmail] = []
+
+    def fake_send_email(to, subject, text, html=None):
+        sent.append(SentEmail(to, subject, text, html))
+
+    monkeypatch.setattr("app.services.mail.send_email", fake_send_email)
+    return sent
 
 
 @pytest.fixture
