@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncGenerator
 
 from sqlalchemy import text
@@ -16,8 +17,11 @@ engine = create_async_engine(
     max_overflow=settings.DATABASE_MAX_OVERFLOW,
     pool_timeout=settings.DATABASE_POOL_TIMEOUT,
     pool_pre_ping=True,
-    echo=settings.APP_ENV == "development",
 )
+
+# Вместо echo=True: echo вешает свой handler, и SQL печатался бы дважды мимо structlog
+if settings.APP_ENV == "development":
+    logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO)
 
 async_session_maker = async_sessionmaker(
     engine,

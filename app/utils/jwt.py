@@ -54,10 +54,8 @@ def create_access_token(
     )
     logger.debug(
         "Access token created",
-        extra={
-            "sub": data.get("sub"),
-            "expires_at": expire.isoformat(),
-        },
+        sub=data.get("sub"),
+        expires_at=expire.isoformat(),
     )
     return encoded_jwt
 
@@ -85,10 +83,8 @@ def create_refresh_token(
     )
     logger.debug(
         "Refresh token created",
-        extra={
-            "sub": data.get("sub"),
-            "expires_at": expire.isoformat(),
-        },
+        sub=data.get("sub"),
+        expires_at=expire.isoformat(),
     )
     return encoded_jwt
 
@@ -105,10 +101,8 @@ def decode_token(token: str, expected_type: str = "access") -> dict[str, Any] | 
         if token_type != expected_type:
             logger.warning(
                 "Token type mismatch",
-                extra={
-                    "expected": expected_type,
-                    "got": token_type,
-                },
+                expected=expected_type,
+                got=token_type,
             )
             return None
 

@@ -12,6 +12,7 @@ from app.db.session import (
     get_db_session,
     shutdown_db,
 )
+from app.middleware import RequestContextMiddleware
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -35,6 +36,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="User api service", lifespan=lifespan)
+app.add_middleware(RequestContextMiddleware)
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(organizations_router)
