@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.models import RefreshToken, User
 from app.schemas import TokenPair
+from app.services.organizations import get_active_organization
 from app.utils.jwt import create_access_token, create_refresh_token, decode_token
 from app.utils.logger import get_logger
 
@@ -38,6 +39,7 @@ async def issue_token_pair(
     access_token = create_access_token(
         data={
             "sub": str(user.id),
+            "org": str(user.organization_id),
             "email": user.email,
             "email_verified": user.is_verified,
             "role": "admin" if user.is_superuser else "user",
@@ -110,6 +112,8 @@ async def rotate_refresh_token(session: AsyncSession, token: str) -> TokenPair:
 
     user = await session.get(User, record.user_id)
     if user is None or not user.is_active:
+        raise InvalidRefreshTokenError
+    if await get_active_organization(session, user.organization_id) is None:
         raise InvalidRefreshTokenError
 
     record.revoked_at = now

@@ -7,6 +7,7 @@ from sqlalchemy import func, select, update
 
 from app.models import RefreshToken, User
 from app.utils.jwt import decode_token
+from tests.factories import DEFAULT_ORG_ID
 
 pytestmark = pytest.mark.anyio
 
@@ -15,11 +16,17 @@ PASSWORD = "password123"
 
 
 async def register(client, email=EMAIL, password=PASSWORD):
-    return await client.post("/auth/register", json={"email": email, "password": password})
+    return await client.post(
+        "/auth/register",
+        json={"organization_id": str(DEFAULT_ORG_ID), "email": email, "password": password},
+    )
 
 
 async def login(client, email=EMAIL, password=PASSWORD):
-    return await client.post("/auth/login", json={"email": email, "password": password})
+    return await client.post(
+        "/auth/login",
+        json={"organization_id": str(DEFAULT_ORG_ID), "email": email, "password": password},
+    )
 
 
 async def refresh(client, token):
@@ -43,7 +50,8 @@ async def test_register_creates_user(client, db_session):
     assert response.status_code == 201
     body = response.json()
     assert body["email"] == "new.user@example.com"
-    assert set(body) == {"id", "email", "is_verified"}
+    assert set(body) == {"id", "organization_id", "email", "is_verified", "first_name", "last_name", "phone"}
+    assert body["organization_id"] == str(DEFAULT_ORG_ID)
     assert body["is_verified"] is False
 
     user = await db_session.get(User, uuid.UUID(body["id"]))
@@ -72,7 +80,7 @@ async def test_register_duplicate_email_case_insensitive(client):
     ids=["short-password", "long-password", "bad-email", "role-ignored"],
 )
 async def test_register_validation(client, db_session, payload):
-    response = await client.post("/auth/register", json=payload)
+    response = await client.post("/auth/register", json={"organization_id": str(DEFAULT_ORG_ID), **payload})
 
     if "role" in payload:
         # Лишнее поле игнорируется, роль не выбирается клиентом
@@ -142,7 +150,7 @@ async def test_login_invalid_credentials_same_response(client, email, password):
 
 
 async def test_login_user_without_password(client, db_session):
-    db_session.add(User(email="oauth@example.com", hashed_password=None))
+    db_session.add(User(organization_id=DEFAULT_ORG_ID, email="oauth@example.com", hashed_password=None))
     await db_session.commit()
 
     response = await login(client, email="oauth@example.com")
@@ -289,3 +297,32 @@ async def test_deleting_user_cascades_refresh_tokens(client, db_session, tokens)
 
     count = await db_session.scalar(select(func.count()).select_from(RefreshToken))
     assert count == 0
+
+
+async def test_register_with_profile_fields(client, db_session):
+    response = await client.post(
+        "/auth/register",
+        json={
+            "organization_id": str(DEFAULT_ORG_ID),
+            "email": EMAIL,
+            "password": PASSWORD,
+            "first_name": " Иван ",
+            "last_name": "Петров",
+            "phone": "+7 (999) 123-45-67",
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert (body["first_name"], body["last_name"], body["phone"]) == ("Иван", "Петров", "+79991234567")
+    user = await db_session.get(User, uuid.UUID(body["id"]))
+    assert user.phone == "+79991234567"
+
+
+async def test_register_rejects_invalid_phone(client):
+    response = await client.post(
+        "/auth/register",
+        json={"organization_id": str(DEFAULT_ORG_ID), "email": EMAIL, "password": PASSWORD, "phone": "123"},
+    )
+
+    assert response.status_code == 422

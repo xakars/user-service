@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
@@ -7,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db.session import get_db_session
-from app.models import User
+from app.models import Organization, User
 from app.schemas import (
     LoginRequest,
     RefreshRequest,
@@ -29,7 +30,8 @@ from app.services.email_tokens import (
     create_email_token,
     last_token_created_at,
 )
-from app.services.mail import send_verification_email
+from app.services.mail import MailBranding, send_verification_email
+from app.services.organizations import get_active_organization
 from app.utils.jwt import get_password_hash, verify_password
 from app.utils.logger import get_logger
 
@@ -44,6 +46,19 @@ _DUMMY_PASSWORD_HASH = get_password_hash("dummy-password-for-timing")
 
 def _normalize_email(email: str) -> str:
     return email.strip().lower()
+
+
+async def _find_user(session: AsyncSession, organization_id: uuid.UUID, email: str) -> User | None:
+    """Ищет пользователя только внутри организации, и только если она активна."""
+    return await session.scalar(
+        select(User)
+        .join(Organization, Organization.id == User.organization_id)
+        .where(
+            User.organization_id == organization_id,
+            User.email == _normalize_email(email),
+            Organization.is_active.is_(True),
+        ),
+    )
 
 
 async def _create_verification_token(session: AsyncSession, user: User) -> str:
@@ -61,10 +76,24 @@ async def register(
     background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_db_session),
 ):
-    """Регистрация пользователя по email и паролю. Отправляет письмо для подтверждения почты."""
+    """
+    Регистрация пользователя в организации по email и паролю. Отправляет письмо для подтверждения почты.
+    Один email в разных организациях — разные, независимые аккаунты.
+    """
+    organization = await get_active_organization(session, request.organization_id)
+    if organization is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found",
+        )
+
     user = User(
+        organization_id=organization.id,
         email=_normalize_email(request.email),
         hashed_password=get_password_hash(request.password),
+        first_name=request.first_name,
+        last_name=request.last_name,
+        phone=request.phone,
     )
     session.add(user)
     try:
@@ -78,10 +107,20 @@ async def register(
 
     token = await _create_verification_token(session, user)
     await session.commit()
-    background_tasks.add_task(send_verification_email, user.email, token)
+    background_tasks.add_task(
+        send_verification_email, user.email, token, MailBranding.from_organization(organization),
+    )
 
-    logger.info("User registered", user_id=str(user.id))
-    return UserRead(id=user.id, email=user.email, is_verified=user.is_verified)
+    logger.info("User registered", user_id=str(user.id), organization_id=str(organization.id))
+    return UserRead(
+        id=user.id,
+        organization_id=user.organization_id,
+        email=user.email,
+        is_verified=user.is_verified,
+        first_name=user.first_name,
+        last_name=user.last_name,
+        phone=user.phone,
+    )
 
 
 @auth_router.post("/verify", status_code=status.HTTP_204_NO_CONTENT)
@@ -111,9 +150,7 @@ async def resend_verification(
     Повторная отправка письма. Всегда отвечает 202, чтобы по ответу
     нельзя было понять, зарегистрирован ли email и подтверждён ли он.
     """
-    user = await session.scalar(
-        select(User).where(User.email == _normalize_email(request.email)),
-    )
+    user = await _find_user(session, request.organization_id, request.email)
     if user is None or user.is_verified or not user.is_active:
         return
 
@@ -122,9 +159,12 @@ async def resend_verification(
     if last_sent is not None and datetime.now(UTC) - last_sent < cooldown:
         return
 
+    organization = await session.get(Organization, user.organization_id)
     token = await _create_verification_token(session, user)
     await session.commit()
-    background_tasks.add_task(send_verification_email, user.email, token)
+    background_tasks.add_task(
+        send_verification_email, user.email, token, MailBranding.from_organization(organization),
+    )
 
 
 @auth_router.post("/login", response_model=TokenPair)
@@ -138,9 +178,7 @@ async def login(
         detail="Invalid credentials",
     )
 
-    user = await session.scalar(
-        select(User).where(User.email == _normalize_email(request.email)),
-    )
+    user = await _find_user(session, request.organization_id, request.email)
 
     if user is None or user.hashed_password is None:
         verify_password(request.password, _DUMMY_PASSWORD_HASH)

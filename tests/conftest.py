@@ -21,6 +21,7 @@ if not TEST_DATABASE_URL.database.endswith("_test"):
     raise RuntimeError(f"Refusing to run tests against non-test database {TEST_DATABASE_URL.database!r}")
 
 os.environ.setdefault("APP_ENV", "test")  # без echo SQL в выводе pytest
+os.environ["INTERNAL_API_KEY"] = "test-internal-api-key"
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL.render_as_string(hide_password=False)
 get_settings.cache_clear()
 
@@ -32,6 +33,7 @@ from alembic import command  # noqa: E402
 from app.db.session import async_session_maker, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
+from tests.factories import DEFAULT_ORG_ID, DEFAULT_SITE_URL, create_organization  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -63,6 +65,7 @@ class SentEmail:
     subject: str
     text: str
     html: str | None
+    mail_from: str | None
 
 
 @pytest.fixture(autouse=True)
@@ -70,8 +73,8 @@ def outbox(monkeypatch) -> list[SentEmail]:
     """Перехватывает письма вместо SMTP. Автоматически во всех тестах."""
     sent: list[SentEmail] = []
 
-    def fake_send_email(to, subject, text, html=None):
-        sent.append(SentEmail(to, subject, text, html))
+    def fake_send_email(to, subject, text, html=None, mail_from=None):
+        sent.append(SentEmail(to, subject, text, html, mail_from))
 
     monkeypatch.setattr("app.services.mail.send_email", fake_send_email)
     return sent
@@ -84,6 +87,14 @@ def anyio_backend():
 
 @pytest.fixture
 async def client(_test_database):
+    async with async_session_maker() as session:
+        await create_organization(
+            session,
+            organization_id=DEFAULT_ORG_ID,
+            name="Default Tours",
+            site_url=DEFAULT_SITE_URL,
+        )
+
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac

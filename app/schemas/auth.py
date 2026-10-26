@@ -1,7 +1,10 @@
+import uuid
+
 from pydantic import BaseModel, EmailStr
 
 
 class LoginRequest(BaseModel):
+    organization_id: uuid.UUID
     email: EmailStr
     password: str
 
@@ -15,11 +18,13 @@ class VerifyEmailRequest(BaseModel):
 
 
 class ResendVerificationRequest(BaseModel):
+    organization_id: uuid.UUID
     email: EmailStr
 
 
 class TokenData(BaseModel):
     user_id: str
+    organization_id: str
     email: str | None = None
     email_verified: bool = False
     role: str = "user"

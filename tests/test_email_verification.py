@@ -7,11 +7,13 @@ from sqlalchemy import func, select, update
 
 from app.models import EmailToken, User
 from app.utils.jwt import decode_token
+from tests.factories import DEFAULT_ORG_ID
 
 pytestmark = pytest.mark.anyio
 
 EMAIL = "user@example.com"
 PASSWORD = "password123"
+ORG = str(DEFAULT_ORG_ID)
 
 
 def extract_token(email) -> str:
@@ -21,7 +23,9 @@ def extract_token(email) -> str:
 
 
 async def register(client, email=EMAIL):
-    response = await client.post("/auth/register", json={"email": email, "password": PASSWORD})
+    response = await client.post(
+        "/auth/register", json={"organization_id": ORG, "email": email, "password": PASSWORD},
+    )
     assert response.status_code == 201
     return response.json()
 
@@ -31,7 +35,7 @@ async def verify(client, token):
 
 
 async def resend(client, email=EMAIL):
-    return await client.post("/auth/verify/resend", json={"email": email})
+    return await client.post("/auth/verify/resend", json={"organization_id": ORG, "email": email})
 
 
 async def allow_resend(db_session):
@@ -68,7 +72,7 @@ async def test_token_stored_only_as_hash(client, db_session, outbox):
 async def test_register_duplicate_does_not_send_email(client, outbox):
     await register(client)
 
-    await client.post("/auth/register", json={"email": EMAIL, "password": PASSWORD})
+    await client.post("/auth/register", json={"organization_id": ORG, "email": EMAIL, "password": PASSWORD})
 
     assert len(outbox) == 1
 
@@ -79,7 +83,9 @@ async def test_smtp_failure_does_not_break_registration(client, monkeypatch):
 
     monkeypatch.setattr("app.services.mail.send_email", broken_send_email)
 
-    response = await client.post("/auth/register", json={"email": EMAIL, "password": PASSWORD})
+    response = await client.post(
+        "/auth/register", json={"organization_id": ORG, "email": EMAIL, "password": PASSWORD},
+    )
 
     assert response.status_code == 201
 
@@ -128,7 +134,9 @@ async def test_verify_unknown_token(client):
 
 async def test_email_verified_claim_in_access_token(client, outbox):
     await register(client)
-    login_before = await client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    login_before = await client.post(
+        "/auth/login", json={"organization_id": ORG, "email": EMAIL, "password": PASSWORD},
+    )
     await verify(client, extract_token(outbox[0]))
 
     refreshed = await client.post(

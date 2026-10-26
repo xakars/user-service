@@ -29,8 +29,11 @@ class Settings(BaseSettings):
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
+    # Internal API (вызовы от других сервисов, например safar-tour).
+    # Не задан — /internal/* отключены.
+    INTERNAL_API_KEY: str | None = None
+
     # Email
-    FRONTEND_URL: str = "http://localhost:3000"
     EMAIL_VERIFY_TOKEN_EXPIRE_HOURS: int = 24
     EMAIL_RESEND_COOLDOWN_SECONDS: int = 60
     MAIL_FROM: str = "Safar <no-reply@safar.local>"

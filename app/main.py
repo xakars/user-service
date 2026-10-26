@@ -3,7 +3,9 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.internal.organizations import organizations_router
 from app.api.v1.auth import auth_router
+from app.api.v1.users import users_router
 from app.config import get_settings
 from app.db.session import (
     check_db_connection,
@@ -34,6 +36,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="User api service", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(users_router)
+app.include_router(organizations_router)
 
 
 @app.get("/health")

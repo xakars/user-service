@@ -1,17 +1,26 @@
 import smtplib
+from dataclasses import dataclass
 from email.message import EmailMessage
+from html import escape
 
 from app.config import get_settings
+from app.models import Organization
 from app.utils.logger import get_logger
 
 settings = get_settings()
 logger = get_logger(__name__)
 
 
-def send_email(to: str, subject: str, text: str, html: str | None = None) -> None:
+def send_email(
+    to: str,
+    subject: str,
+    text: str,
+    html: str | None = None,
+    mail_from: str | None = None,
+) -> None:
     """Синхронная отправка через SMTP. Вызывать из BackgroundTasks — там она уходит в threadpool."""
     message = EmailMessage()
-    message["From"] = settings.MAIL_FROM
+    message["From"] = mail_from or settings.MAIL_FROM
     message["To"] = to
     message["Subject"] = subject
     message.set_content(text)
@@ -26,22 +35,39 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> Non
         smtp.send_message(message)
 
 
-def send_verification_email(to: str, token: str) -> None:
-    link = f"{settings.FRONTEND_URL}/verify-email?token={token}"
+@dataclass(frozen=True)
+class MailBranding:
+    """Данные организации для письма. Отдельно от ORM-модели: письмо уходит после закрытия сессии."""
+
+    name: str
+    site_url: str
+    mail_from: str | None
+
+    @classmethod
+    def from_organization(cls, organization: Organization) -> "MailBranding":
+        return cls(
+            name=organization.name,
+            site_url=organization.site_url,
+            mail_from=organization.mail_from,
+        )
+
+
+def send_verification_email(to: str, token: str, branding: MailBranding) -> None:
+    link = f"{branding.site_url}/verify-email?token={token}"
     hours = settings.EMAIL_VERIFY_TOKEN_EXPIRE_HOURS
     text = (
-        "Подтвердите адрес электронной почты, перейдя по ссылке:\n\n"
+        f"Подтвердите адрес электронной почты для {branding.name}, перейдя по ссылке:\n\n"
         f"{link}\n\n"
         f"Ссылка действительна {hours} ч. Если вы не регистрировались, просто проигнорируйте это письмо."
     )
     html = (
-        "<p>Подтвердите адрес электронной почты:</p>"
-        f'<p><a href="{link}">Подтвердить email</a></p>'
+        f"<p>Подтвердите адрес электронной почты для {escape(branding.name)}:</p>"
+        f'<p><a href="{escape(link)}">Подтвердить email</a></p>'
         f"<p>Ссылка действительна {hours} ч. Если вы не регистрировались, "
         "просто проигнорируйте это письмо.</p>"
     )
     try:
-        send_email(to, "Подтверждение email", text, html)
+        send_email(to, f"Подтверждение email — {branding.name}", text, html, mail_from=branding.mail_from)
     except (OSError, smtplib.SMTPException):
         # Пользователь может запросить письмо повторно через /auth/verify/resend
         logger.exception("Failed to send verification email")
