@@ -44,7 +44,7 @@ class MailBranding:
     mail_from: str | None
 
     @classmethod
-    def from_organization(cls, organization: Organization) -> "MailBranding":
+    def from_organization(cls, organization: Organization) -> MailBranding:
         return cls(
             name=organization.name,
             site_url=organization.site_url,

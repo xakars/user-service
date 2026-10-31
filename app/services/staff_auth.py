@@ -10,7 +10,6 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid6 import uuid7
 
 from app.config import get_settings
 from app.models import Organization, StaffMembership, StaffRefreshToken, StaffRole, StaffUser
@@ -84,7 +83,7 @@ async def issue_staff_tokens(
 
     record = StaffRefreshToken(
         staff_user_id=staff.id,
-        family_id=family_id or uuid7(),
+        family_id=family_id or uuid.uuid7(),
         organization_id=organization_id,
         expires_at=datetime.now(UTC) + refresh_expires,
     )

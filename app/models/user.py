@@ -25,7 +25,7 @@ class User(Base):
     is_superuser: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    oauth_accounts: Mapped[list["OAuthAccount"]] = relationship(
+    oauth_accounts: Mapped[list[OAuthAccount]] = relationship(
         "OAuthAccount", back_populates="user", lazy="selectin", cascade="all, delete-orphan",
     )
 
@@ -44,4 +44,4 @@ class OAuthAccount(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
     )
 
-    user: Mapped["User"] = relationship("User", back_populates="oauth_accounts")
+    user: Mapped[User] = relationship("User", back_populates="oauth_accounts")

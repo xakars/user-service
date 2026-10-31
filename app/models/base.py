@@ -3,7 +3,6 @@ from datetime import datetime
 
 from sqlalchemy import DateTime, Uuid as SQLAlchemyUuid, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
-from uuid6 import uuid7
 
 
 class Base(DeclarativeBase):
@@ -16,7 +15,7 @@ class Base(DeclarativeBase):
     id: Mapped[uuid.UUID] = mapped_column(
         SQLAlchemyUuid(as_uuid=True),
         primary_key=True,
-        default=uuid7,
+        default=uuid.uuid7,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
