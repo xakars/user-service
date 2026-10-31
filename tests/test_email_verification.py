@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select, update
 
 from app.models import EmailToken, User
-from app.utils.jwt import decode_token
+from app.utils.jwt import AUDIENCE_STOREFRONT, decode_token
 from tests.factories import DEFAULT_ORG_ID
 
 pytestmark = pytest.mark.anyio
@@ -143,8 +143,8 @@ async def test_email_verified_claim_in_access_token(client, outbox):
         "/auth/refresh", json={"refresh_token": login_before.json()["refresh_token"]},
     )
 
-    assert decode_token(login_before.json()["access_token"])["email_verified"] is False
-    assert decode_token(refreshed.json()["access_token"])["email_verified"] is True
+    assert decode_token(login_before.json()["access_token"], audience=AUDIENCE_STOREFRONT)["email_verified"] is False
+    assert decode_token(refreshed.json()["access_token"], audience=AUDIENCE_STOREFRONT)["email_verified"] is True
 
 
 # --- /auth/verify/resend ---

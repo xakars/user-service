@@ -27,8 +27,6 @@ class TokenData(BaseModel):
     organization_id: str
     email: str | None = None
     email_verified: bool = False
-    role: str = "user"
-    permissions: list = []
 
 
 class TokenPair(BaseModel):

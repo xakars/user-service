@@ -8,7 +8,7 @@ from app.config import get_settings
 from app.models import RefreshToken, User
 from app.schemas import TokenPair
 from app.services.organizations import get_active_organization
-from app.utils.jwt import create_access_token, create_refresh_token, decode_token
+from app.utils.jwt import AUDIENCE_STOREFRONT, create_access_token, create_refresh_token, decode_token
 from app.utils.logger import get_logger
 
 settings = get_settings()
@@ -42,13 +42,14 @@ async def issue_token_pair(
             "org": str(user.organization_id),
             "email": user.email,
             "email_verified": user.is_verified,
-            "role": "admin" if user.is_superuser else "user",
         },
         expires_delta=access_expires,
+        audience=AUDIENCE_STOREFRONT,
     )
     refresh_token = create_refresh_token(
         data={"sub": str(user.id), "jti": str(refresh_record.id)},
         expires_delta=refresh_expires,
+        audience=AUDIENCE_STOREFRONT,
     )
     return TokenPair(
         access_token=access_token,
@@ -71,7 +72,7 @@ async def _get_token_record(
     *,
     for_update: bool = False,
 ) -> RefreshToken | None:
-    payload = decode_token(token, expected_type="refresh")
+    payload = decode_token(token, expected_type="refresh", audience=AUDIENCE_STOREFRONT)
     if payload is None:
         return None
     try:

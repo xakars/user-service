@@ -33,6 +33,18 @@ class Settings(BaseSettings):
     # Не задан — /internal/* отключены.
     INTERNAL_API_KEY: str | None = None
 
+    # Сотрудники (админка). Access короче, чем у покупателей: снятая роль
+    # перестаёт действовать не позже чем через это время.
+    STAFF_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    STAFF_INVITATION_EXPIRE_HOURS: int = 72
+    STAFF_PASSWORD_RESET_EXPIRE_MINUTES: int = 60
+    # Две вкладки админки одновременно обновляют сессию одним refresh-токеном.
+    # Повтор в этом окне — гонка, а не кража: отвечаем 409 без новых токенов и не
+    # отзываем сессию, пока в ней есть действующий токен.
+    STAFF_REFRESH_REUSE_GRACE_SECONDS: int = 30
+    # Адрес админки: туда ведут ссылки из приглашений и сброса пароля сотрудников.
+    ADMIN_URL: str = "http://localhost:3001"
+
     # Email
     EMAIL_VERIFY_TOKEN_EXPIRE_HOURS: int = 24
     EMAIL_RESEND_COOLDOWN_SECONDS: int = 60

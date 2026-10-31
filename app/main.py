@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.internal.organizations import organizations_router
 from app.api.v1.auth import auth_router
+from app.api.v1.staff import staff_organization_router, staff_router
 from app.api.v1.users import users_router
 from app.config import get_settings
 from app.db.session import (
@@ -39,6 +40,8 @@ app = FastAPI(title="User api service", lifespan=lifespan)
 app.add_middleware(RequestContextMiddleware)
 app.include_router(auth_router)
 app.include_router(users_router)
+app.include_router(staff_router)
+app.include_router(staff_organization_router)
 app.include_router(organizations_router)
 
 

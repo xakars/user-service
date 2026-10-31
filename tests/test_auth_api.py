@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select, update
 
 from app.models import RefreshToken, User
-from app.utils.jwt import decode_token
+from app.utils.jwt import AUDIENCE_ADMIN, AUDIENCE_STOREFRONT, decode_token
 from tests.factories import DEFAULT_ORG_ID
 
 pytestmark = pytest.mark.anyio
@@ -105,18 +105,19 @@ async def test_login_returns_token_pair(client):
     assert body["token_type"] == "Bearer"
     assert body["expires_in"] > 0
 
-    access = decode_token(body["access_token"], expected_type="access")
+    access = decode_token(body["access_token"], expected_type="access", audience=AUDIENCE_STOREFRONT)
     assert access["sub"] == user_id
     assert access["email"] == EMAIL
-    assert access["role"] == "user"
+    assert access["aud"] == AUDIENCE_STOREFRONT
+    assert "role" not in access
 
-    refresh_payload = decode_token(body["refresh_token"], expected_type="refresh")
-    assert set(refresh_payload) == {"sub", "jti", "exp", "iat", "type"}
+    refresh_payload = decode_token(body["refresh_token"], expected_type="refresh", audience=AUDIENCE_STOREFRONT)
+    assert set(refresh_payload) == {"sub", "jti", "exp", "iat", "type", "iss", "aud"}
     assert refresh_payload["sub"] == user_id
 
 
 async def test_login_stores_refresh_token(client, db_session, tokens):
-    jti = uuid.UUID(decode_token(tokens["refresh_token"], expected_type="refresh")["jti"])
+    jti = uuid.UUID(decode_token(tokens["refresh_token"], expected_type="refresh", audience=AUDIENCE_STOREFRONT)["jti"])
 
     record = await db_session.get(RefreshToken, jti)
 
@@ -125,14 +126,10 @@ async def test_login_stores_refresh_token(client, db_session, tokens):
     assert record.expires_at > datetime.now(UTC)
 
 
-async def test_login_superuser_gets_admin_role(client, db_session):
-    await register(client)
-    await db_session.execute(update(User).where(User.email == EMAIL).values(is_superuser=True))
-    await db_session.commit()
-
-    response = await login(client)
-
-    assert decode_token(response.json()["access_token"])["role"] == "admin"
+async def test_buyer_token_is_not_a_staff_token(client, tokens):
+    # Покупатель не получает доступа к админке ни при каких флагах в users.
+    assert decode_token(tokens["access_token"], audience=AUDIENCE_ADMIN) is None
+    assert decode_token(tokens["refresh_token"], expected_type="refresh", audience=AUDIENCE_ADMIN) is None
 
 
 @pytest.mark.parametrize(
@@ -172,15 +169,16 @@ async def test_login_inactive_user(client, db_session):
 
 
 async def test_refresh_rotates_tokens(client, db_session, tokens):
-    old_jti = uuid.UUID(decode_token(tokens["refresh_token"], expected_type="refresh")["jti"])
+    old_payload = decode_token(tokens["refresh_token"], expected_type="refresh", audience=AUDIENCE_STOREFRONT)
+    old_jti = uuid.UUID(old_payload["jti"])
 
     response = await refresh(client, tokens["refresh_token"])
 
     assert response.status_code == 200
     new_tokens = response.json()
-    new_payload = decode_token(new_tokens["refresh_token"], expected_type="refresh")
+    new_payload = decode_token(new_tokens["refresh_token"], expected_type="refresh", audience=AUDIENCE_STOREFRONT)
     assert uuid.UUID(new_payload["jti"]) != old_jti
-    assert decode_token(new_tokens["access_token"])["sub"] == new_payload["sub"]
+    assert decode_token(new_tokens["access_token"], audience=AUDIENCE_STOREFRONT)["sub"] == new_payload["sub"]
 
     old_record = await db_session.get(RefreshToken, old_jti)
     new_record = await db_session.get(RefreshToken, uuid.UUID(new_payload["jti"]))
@@ -217,15 +215,6 @@ async def test_refresh_concurrent_same_token_only_one_wins(client, db_session, t
         select(func.count()).select_from(RefreshToken).where(RefreshToken.revoked_at.is_(None)),
     )
     assert active == 0
-
-
-async def test_refresh_uses_current_role(client, db_session, tokens):
-    await db_session.execute(update(User).where(User.email == EMAIL).values(is_superuser=True))
-    await db_session.commit()
-
-    response = await refresh(client, tokens["refresh_token"])
-
-    assert decode_token(response.json()["access_token"])["role"] == "admin"
 
 
 async def test_refresh_inactive_user(client, db_session, tokens):

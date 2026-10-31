@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import update
 
 from app.models import Organization
-from app.utils.jwt import decode_token
+from app.utils.jwt import AUDIENCE_STOREFRONT, decode_token
 from tests.factories import DEFAULT_ORG_ID, DEFAULT_SITE_URL, create_organization
 
 pytestmark = pytest.mark.anyio
@@ -130,8 +130,10 @@ async def test_tokens_carry_organization_claim(client, other_org):
     await register(client, DEFAULT_ORG_ID)
     await register(client, other_org.id)
 
-    default_token = decode_token((await login(client, DEFAULT_ORG_ID)).json()["access_token"])
-    other_token = decode_token((await login(client, other_org.id)).json()["access_token"])
+    default_login = await login(client, DEFAULT_ORG_ID)
+    other_login = await login(client, other_org.id)
+    default_token = decode_token(default_login.json()["access_token"], audience=AUDIENCE_STOREFRONT)
+    other_token = decode_token(other_login.json()["access_token"], audience=AUDIENCE_STOREFRONT)
 
     assert default_token["org"] == str(DEFAULT_ORG_ID)
     assert other_token["org"] == str(other_org.id)
@@ -144,7 +146,7 @@ async def test_refresh_keeps_organization_claim(client):
 
     refreshed = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
 
-    assert decode_token(refreshed.json()["access_token"])["org"] == str(DEFAULT_ORG_ID)
+    assert decode_token(refreshed.json()["access_token"], audience=AUDIENCE_STOREFRONT)["org"] == str(DEFAULT_ORG_ID)
 
 
 async def test_refresh_rejected_when_organization_deactivated(client, db_session):

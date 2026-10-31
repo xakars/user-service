@@ -73,3 +73,51 @@ def send_verification_email(to: str, token: str, branding: MailBranding) -> None
         logger.exception("Failed to send verification email")
         return
     logger.info("Verification email sent")
+
+
+# --- Сотрудники ---
+# Письма админки идут от платформы (MAIL_FROM), а не от организации: их адресат —
+# сотрудник, и ссылка ведёт на общую админку, а не на витрину.
+
+
+def _send_staff_email(to: str, subject: str, intro: str, link: str, action: str, outro: str) -> None:
+    text = f"{intro}\n\n{link}\n\n{outro}"
+    html = (
+        f"<p>{escape(intro)}</p>"
+        f'<p><a href="{escape(link)}">{escape(action)}</a></p>'
+        f"<p>{escape(outro)}</p>"
+    )
+    try:
+        send_email(to, subject, text, html)
+    except (OSError, smtplib.SMTPException):
+        logger.exception("Failed to send staff email", subject=subject)
+        return
+    logger.info("Staff email sent", subject=subject)
+
+
+def send_staff_invitation_email(to: str, token: str, organization_name: str, invited_by: str) -> None:
+    hours = settings.STAFF_INVITATION_EXPIRE_HOURS
+    _send_staff_email(
+        to,
+        f"Приглашение в {organization_name}",
+        f"{invited_by} приглашает вас в админку {organization_name}.",
+        f"{settings.ADMIN_URL.rstrip('/')}/invite?token={token}",
+        "Принять приглашение",
+        f"Ссылка действительна {hours} ч. Если вы не ждали приглашения, просто проигнорируйте это письмо.",
+    )
+
+
+def send_staff_password_reset_email(to: str, token: str) -> None:
+    minutes = settings.STAFF_PASSWORD_RESET_EXPIRE_MINUTES
+    _send_staff_email(
+        to,
+        "Сброс пароля",
+        "Чтобы задать новый пароль для входа в админку, перейдите по ссылке:",
+        staff_password_link(token),
+        "Задать новый пароль",
+        f"Ссылка действительна {minutes} мин. Если вы не запрашивали сброс, просто проигнорируйте это письмо.",
+    )
+
+
+def staff_password_link(token: str) -> str:
+    return f"{settings.ADMIN_URL.rstrip('/')}/reset-password?token={token}"

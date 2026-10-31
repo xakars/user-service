@@ -13,7 +13,7 @@ class EmailTokenPurpose(StrEnum):
     VERIFY_EMAIL = "verify_email"
 
 
-def _hash_token(token: str) -> str:
+def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -44,7 +44,7 @@ async def create_email_token(
         EmailToken(
             user_id=user.id,
             purpose=purpose,
-            token_hash=_hash_token(token),
+            token_hash=hash_token(token),
             expires_at=now + ttl,
         ),
     )
@@ -60,7 +60,7 @@ async def consume_email_token(
     """Помечает токен использованным и возвращает его владельца. None — токен недействителен."""
     record = await session.scalar(
         select(EmailToken)
-        .where(EmailToken.token_hash == _hash_token(token), EmailToken.purpose == purpose)
+        .where(EmailToken.token_hash == hash_token(token), EmailToken.purpose == purpose)
         .with_for_update(),
     )
     now = datetime.now(UTC)

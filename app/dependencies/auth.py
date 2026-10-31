@@ -8,7 +8,7 @@ from app.db.session import get_db_session
 from app.models import User
 from app.schemas import TokenData
 from app.services.organizations import get_active_organization
-from app.utils.jwt import decode_token
+from app.utils.jwt import AUDIENCE_STOREFRONT, decode_token
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -26,7 +26,7 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    payload = decode_token(token, expected_type="access")
+    payload = decode_token(token, expected_type="access", audience=AUDIENCE_STOREFRONT)
 
     if payload is None:
         raise credentials_exception
@@ -35,8 +35,6 @@ async def get_current_user(
     organization_id: str = payload.get("org")
     email: str = payload.get("email")
     email_verified: bool = payload.get("email_verified", False)
-    role: str = payload.get("role", "user")
-    permissions: list = payload.get("permissions", [])
 
     if user_id is None or organization_id is None:
         raise credentials_exception
@@ -46,8 +44,6 @@ async def get_current_user(
         organization_id=organization_id,
         email=email,
         email_verified=email_verified,
-        role=role,
-        permissions=permissions,
     )
 
 
