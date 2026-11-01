@@ -1,7 +1,11 @@
 import re
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
+
+# Языки витрины (front-safar-next/messages): на них есть письма в app/services/mail.py.
+CustomerLocale = Literal["en", "ru", "ky"]
 
 # E.164: "+", код страны и номер, всего до 15 цифр
 _E164 = re.compile(r"^\+[1-9]\d{6,14}$")
@@ -17,6 +21,7 @@ class ProfileFields(BaseModel):
         default=None,
         description="В международном формате, например +7 999 123-45-67. Сохраняется как +79991234567",
     )
+    locale: CustomerLocale | None = Field(default=None, description="Язык писем, например ru")
 
     @field_validator("first_name", "last_name")
     @classmethod
@@ -53,6 +58,7 @@ class UserRead(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     phone: str | None = None
+    locale: str | None = None
 
 
 class UserUpdate(ProfileFields):

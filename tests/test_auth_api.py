@@ -50,7 +50,7 @@ async def test_register_creates_user(client, db_session):
     assert response.status_code == 201
     body = response.json()
     assert body["email"] == "new.user@example.com"
-    assert set(body) == {"id", "organization_id", "email", "is_verified", "first_name", "last_name", "phone"}
+    assert set(body) == {"id", "organization_id", "email", "is_verified", "first_name", "last_name", "phone", "locale"}
     assert body["organization_id"] == str(DEFAULT_ORG_ID)
     assert body["is_verified"] is False
 

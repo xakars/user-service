@@ -94,6 +94,7 @@ async def register(
         first_name=request.first_name,
         last_name=request.last_name,
         phone=request.phone,
+        locale=request.locale,
     )
     session.add(user)
     try:
@@ -108,7 +109,7 @@ async def register(
     token = await _create_verification_token(session, user)
     await session.commit()
     background_tasks.add_task(
-        send_verification_email, user.email, token, MailBranding.from_organization(organization),
+        send_verification_email, user.email, token, MailBranding.from_organization(organization), user.locale,
     )
 
     logger.info("User registered", user_id=str(user.id), organization_id=str(organization.id))
@@ -120,6 +121,7 @@ async def register(
         first_name=user.first_name,
         last_name=user.last_name,
         phone=user.phone,
+        locale=user.locale,
     )
 
 
@@ -159,11 +161,13 @@ async def resend_verification(
     if last_sent is not None and datetime.now(UTC) - last_sent < cooldown:
         return
 
+    if request.locale is not None:
+        user.locale = request.locale
     organization = await session.get(Organization, user.organization_id)
     token = await _create_verification_token(session, user)
     await session.commit()
     background_tasks.add_task(
-        send_verification_email, user.email, token, MailBranding.from_organization(organization),
+        send_verification_email, user.email, token, MailBranding.from_organization(organization), user.locale,
     )
 
 

@@ -169,7 +169,7 @@ async def test_verification_email_uses_organization_site_and_sender(client, othe
     await register(client, other_org.id)
 
     email = outbox[0]
-    assert f"{other_org.site_url}/verify-email?token=" in email.text
+    assert f"{other_org.site_url}/ru/verify-email?token=" in email.text
     assert email.mail_from == other_org.mail_from
     assert other_org.name in email.subject
 
@@ -178,7 +178,7 @@ async def test_verification_email_falls_back_to_default_sender(client, outbox):
     await register(client, DEFAULT_ORG_ID)
 
     email = outbox[0]
-    assert f"{DEFAULT_SITE_URL}/verify-email?token=" in email.text
+    assert f"{DEFAULT_SITE_URL}/ru/verify-email?token=" in email.text
     assert email.mail_from is None  # send_email подставит MAIL_FROM из конфига
 
 

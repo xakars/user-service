@@ -20,6 +20,9 @@ class User(Base):
     first_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     last_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Язык витрины, на котором покупатель регистрировался; на нём уходят письма.
+    # None — аккаунт старше этой настройки.
+    locale: Mapped[str | None] = mapped_column(String(8), nullable=True)
     hashed_password: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_superuser: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

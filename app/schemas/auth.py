@@ -2,6 +2,8 @@ import uuid
 
 from pydantic import BaseModel, EmailStr
 
+from app.schemas.user import CustomerLocale
+
 
 class LoginRequest(BaseModel):
     organization_id: uuid.UUID
@@ -20,6 +22,8 @@ class VerifyEmailRequest(BaseModel):
 class ResendVerificationRequest(BaseModel):
     organization_id: uuid.UUID
     email: EmailStr
+    # Язык страницы, с которой просят письмо: на нём оно и придёт.
+    locale: CustomerLocale | None = None
 
 
 class TokenData(BaseModel):
