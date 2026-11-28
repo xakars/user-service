@@ -4,6 +4,7 @@ import logging
 
 import pytest
 import structlog
+from opentelemetry.sdk.trace import TracerProvider
 
 from app.config import get_settings
 from app.utils.logger import get_logger, setup_logging
@@ -52,6 +53,40 @@ def test_contextvars_integration(log_stream):
 
     [record] = _records(log_stream)
     assert record["request_id"] == "abc-123-xyz"
+
+
+def test_trace_context_in_logs(log_stream):
+    tracer = TracerProvider().get_tracer(__name__)
+    with tracer.start_as_current_span("op") as span:
+        get_logger("trace_test").info("in_span")
+        ctx = span.get_span_context()
+    get_logger("trace_test").info("outside_span")
+
+    in_span, outside = _records(log_stream)
+    assert in_span["trace_id"] == format(ctx.trace_id, "032x")
+    assert in_span["span_id"] == format(ctx.span_id, "016x")
+    assert "trace_id" not in outside
+
+
+def test_log_file_is_json_with_console_stdout(tmp_path):
+    log_file = tmp_path / "logs" / "service.log"
+    console = io.StringIO()
+    setup_logging(json_format=False, stream=console, log_file=str(log_file))
+    try:
+        get_logger("file_test").info("to_file", key="value")
+        logging.getLogger("some.stdlib.module").warning("stdlib to file")
+    finally:
+        setup_logging(json_format=settings.APP_ENV != "development")
+
+    first, second = _records(io.StringIO(log_file.read_text()))
+    assert first["event"] == "to_file"
+    assert first["key"] == "value"
+    assert first["service"] == settings.SERVICE_NAME
+    assert second["event"] == "stdlib to file"
+    assert second["func_name"] == "test_log_file_is_json_with_console_stdout"
+    # в консоли остаётся человекочитаемый вывод, не JSON
+    assert "to_file" in console.getvalue()
+    assert not console.getvalue().lstrip().startswith("{")
 
 
 def test_stdlib_records_are_json(log_stream):

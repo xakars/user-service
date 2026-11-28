@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     LOG_LEVEL: str = "INFO"
     SERVICE_NAME: str = "user-service"
+    # Дублировать логи в файл (всегда JSON) — локально его читает Alloy
+    # из ../observability. В k8s не задаётся: Alloy читает stdout подов.
+    LOG_FILE: str | None = None
 
     # Database
     DATABASE_URL: str
@@ -61,6 +64,8 @@ class Settings(BaseSettings):
     METRICS_ENDPOINT: str = "/metrics"
     ENABLE_TRACING: bool = False
     TRACING_SAMPLE_RATE: float = 0.1
+    # OTLP gRPC приёмник (Grafana Alloy, otelcol.receiver.otlp)
+    OTLP_ENDPOINT: str = "http://localhost:4317"
 
 
 @lru_cache

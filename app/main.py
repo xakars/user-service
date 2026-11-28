@@ -10,11 +10,13 @@ from app.api.v1.users import users_router
 from app.config import get_settings
 from app.db.session import (
     check_db_connection,
+    engine,
     get_db_session,
     shutdown_db,
 )
 from app.middleware import RequestContextMiddleware
 from app.utils.logger import get_logger
+from app.utils.tracing import setup_tracing, shutdown_tracing
 
 logger = get_logger(__name__)
 settings = get_settings()
@@ -34,10 +36,12 @@ async def lifespan(app: FastAPI):
 
     logger.info("Closing database connections...")
     await shutdown_db()
+    shutdown_tracing()
 
 
 app = FastAPI(title="User api service", lifespan=lifespan)
 app.add_middleware(RequestContextMiddleware)
+setup_tracing(app, engine)
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(staff_router)
